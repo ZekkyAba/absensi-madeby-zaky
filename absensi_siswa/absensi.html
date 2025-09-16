@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Absensi Siswa TKJ</title>
+  <link rel="icon" type="image/png" href="logoneskar1.png">
+  <link rel="manifest" href="manifest.json">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins&display=swap" rel="stylesheet"/>
+  <style>
+    body { font-family: 'Poppins', sans-serif; opacity:0; transition:opacity .5s ease-in; }
+    body.fade-in { opacity:1; }
+    .status-hadir { color: #16a34a; }
+    .status-tidak-hadir { color: #dc2626; }
+    .status-izin { color: #ca8a04; }
+    .waktu-absen { font-size: 0.85rem; color: #555; margin-top: 0.25rem; font-style: italic; }
+    .disabled-btn { opacity: 0.5; pointer-events: none; }
+    .modal-enter { opacity:0; transform: translateY(-10px); transition: all .2s ease-out; }
+    .modal-enter-active { opacity:1; transform: translateY(0); }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen p-6">
+
+  <!-- Header -->
+  <div class="flex justify-between items-center mb-6">
+    <h1 class="text-2xl font-bold text-gray-800">Absensi Hari Ini</h1>
+    <div class="flex gap-3">
+      <a href="riwayat.html" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">Lihat Riwayat</a>
+      <a href="index.html" class="bg-[#12332c] text-white px-4 py-2 rounded hover:bg-[#145c43] transition">Kembali</a>
+    </div>
+  </div>
+
+  <!-- Search -->
+  <div class="max-w-6xl mx-auto mb-4">
+    <input id="searchAbsensi" type="text" placeholder="Cari nama siswa..."
+      class="w-full md:w-1/2 border rounded p-2" onkeyup="cariSiswa()"/>
+  </div>
+
+  <!-- Daftar Siswa -->
+  <div class="max-w-6xl mx-auto bg-white rounded-lg shadow-lg p-6">
+    <p class="text-gray-600 mb-6">Klik <b>Izin</b> untuk menambahkan keterangan.</p>
+    <div id="daftar-siswa" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+  </div>
+
+  <!-- Modal Keterangan -->
+  <div id="modalOverlay" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+    <div id="modalBox" class="bg-white rounded-xl p-6 w-80 modal-enter">
+      <h2 class="text-lg font-bold mb-3">Tambahkan Keterangan</h2>
+      <p id="modalNama" class="text-sm text-gray-600 mb-3"></p>
+      <textarea id="modalInput" rows="3"
+        class="w-full border rounded p-2 text-sm"
+        placeholder="Contoh: Sakit, Acara keluarga (opsional)"></textarea>
+      <div class="flex justify-end gap-3 mt-4">
+        <button onclick="tutupModal()" class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400">Batal</button>
+        <button id="modalSimpan" class="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast"
+       class="fixed bottom-5 right-5 bg-emerald-600 text-white px-4 py-2 rounded shadow-lg opacity-0 pointer-events-none transition-opacity duration-500">
+    Data tersimpan
+  </div>
+
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+  document.body.classList.add("fade-in");
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("service-worker.js");
+  muatSiswa();
+});
+
+const siswa = ["Agra Fawaz Budiansyah","Amira Aurelia Hanifa","Ayuni Dwi Arifin","Calista Nafisa Putri Alifia","Chelsea Dwi Lestari","Destianti Nurhasanah","Devita Lestari","Dini Puspa Novelina","Euis Amalia","Genio Heavendy Santoso","Hamza Nurrohman","Kania Ratna Dewi","Luqman Firlana Nur Fallah","Luvita","Maman Nursalim","Marshal Oktavia Marbun","Muhamad Abdul Azid","Muhammad Fadhlan Nugraha","Mutiara","Mutiara Elya Zahra","Nabililah Zain","Nayla Maharani Putri","Nuraini Ramadhani","Rafi Kumaini","Rehan","Rina Herlina","Sherina Lusiyanti","Siti Hoirunnisa","Siti Rheina Azzahra","Sri Ayu Juwita","Sri Ayu Wulandari","Syafa Nadira Herman","Syifa Lutfiana Putri","Tita Puspita Dewi","Zaky Abid Ma’Arif"];
+
+function formatTanggalJam(date){
+  return `${date.toLocaleDateString('id-ID',{day:'2-digit',month:'2-digit',year:'numeric'})} ` +
+         `${date.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}`;
+}
+
+let modalStatus = null;
+let modalCard = null;
+
+function bukaModal(card, status) {
+  modalStatus = status;
+  modalCard = card;
+  document.getElementById('modalNama').textContent =
+      card.querySelector('h3').textContent + ' - ' + status;
+  document.getElementById('modalInput').value = '';
+  document.getElementById('modalOverlay').classList.remove('hidden');
+  setTimeout(()=>document.getElementById('modalBox').classList.add('modal-enter-active'),10);
+}
+
+function tutupModal() {
+  document.getElementById('modalBox').classList.remove('modal-enter-active');
+  setTimeout(()=>document.getElementById('modalOverlay').classList.add('hidden'),150);
+}
+
+document.getElementById('modalSimpan').addEventListener('click',()=>{
+  const ket = document.getElementById('modalInput').value.trim();
+  if (modalCard && modalStatus) {
+    tandaiStatus(modalCard, modalStatus, ket);
+    tutupModal();
+  }
+});
+
+function showToast(message){
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.classList.remove('opacity-0');
+  setTimeout(()=>toast.classList.add('opacity-0'),2000);
+}
+
+function tandaiStatus(card, statusBaru, keterangan="") {
+  const nama = card.querySelector('h3').textContent;
+  const statusElem = card.querySelector('.status');
+  const waktuElem = card.querySelector('.waktu-absen');
+  const waktuSekarang = new Date();
+  const tanggalHariIni = waktuSekarang.toLocaleDateString('id-ID');
+
+  const riwayat = JSON.parse(localStorage.getItem('riwayatAbsensi') || '[]');
+  if (riwayat.some(r => r.nama===nama && r.tanggal===tanggalHariIni)) {
+    alert('⚠️ ' + nama + ' sudah absen hari ini!');
+    return;
+  }
+
+  statusElem.textContent = 'Status: ' + statusBaru + (keterangan ? ` (${keterangan})` : '');
+  statusElem.className = "text-sm mt-2 status";
+  if (statusBaru==='Hadir') statusElem.classList.add('status-hadir');
+  else if (statusBaru==='Tidak Hadir') statusElem.classList.add('status-tidak-hadir');
+  else statusElem.classList.add('status-izin');
+
+  waktuElem.textContent = 'Waktu Absen: ' + formatTanggalJam(waktuSekarang);
+  card.setAttribute('data-absen', 'true');
+  card.querySelectorAll('button').forEach(btn => btn.classList.add('disabled-btn'));
+
+  riwayat.push({
+    nama,
+    status: statusBaru,
+    keterangan,
+    waktu: formatTanggalJam(waktuSekarang),
+    tanggal: tanggalHariIni
+  });
+  localStorage.setItem('riwayatAbsensi', JSON.stringify(riwayat));
+  showToast('✅ ' + nama + ' berhasil ditandai ' + statusBaru);
+}
+
+function muatAbsensiHariIni(){
+  const riwayat = JSON.parse(localStorage.getItem('riwayatAbsensi') || '[]');
+  const hariIni = new Date().toLocaleDateString('id-ID');
+  riwayat.filter(r => r.tanggal===hariIni).forEach(r => {
+    const card = [...document.querySelectorAll('[data-absen]')]
+      .find(div => div.querySelector('h3').textContent===r.nama);
+    if (card) {
+      const s = card.querySelector('.status');
+      const w = card.querySelector('.waktu-absen');
+      s.textContent = 'Status: ' + r.status + (r.keterangan?` (${r.keterangan})`: '');
+      s.className = "text-sm mt-2 status";
+      if (r.status==='Hadir') s.classList.add('status-hadir');
+      else if (r.status==='Tidak Hadir') s.classList.add('status-tidak-hadir');
+      else s.classList.add('status-izin');
+      w.textContent = 'Waktu Absen: ' + r.waktu;
+      card.querySelectorAll('button').forEach(btn => btn.classList.add('disabled-btn'));
+    }
+  });
+}
+
+function muatSiswa(){
+  const container = document.getElementById("daftar-siswa");
+  siswa.forEach(nama => {
+    const div = document.createElement("div");
+    div.className = "bg-gray-50 p-4 rounded-lg";
+    div.setAttribute("data-absen","false");
+    div.innerHTML = `
+      <h3 class="font-bold text-gray-800">${nama}</h3>
+      <div class="mt-3 flex justify-between">
+        <button class="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600"
+          onclick="tandaiStatus(this.closest('[data-absen]'),'Hadir')">Hadir</button>
+        <button class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600"
+          onclick="bukaModal(this.closest('[data-absen]'),'Tidak Hadir')">Tidak</button>
+        <button class="bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600"
+          onclick="bukaModal(this.closest('[data-absen]'),'Izin')">Izin</button>
+      </div>
+      <p class="text-sm text-gray-500 mt-2 status">Status: Belum Ditandai</p>
+      <p class="waktu-absen">Waktu Absen: -</p>
+    `;
+    container.appendChild(div);
+  });
+  muatAbsensiHariIni();
+}
+
+function cariSiswa(){
+  const val = document.getElementById("searchAbsensi").value.toLowerCase();
+  document.querySelectorAll("#daftar-siswa > div").forEach(card=>{
+    card.style.display = card.querySelector("h3").textContent.toLowerCase().includes(val) ? "" : "none";
+  });
+}
+</script>
+</body>
+</html>

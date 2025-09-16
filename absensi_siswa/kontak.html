@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kontak Admin</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins&display=swap" rel="stylesheet">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="logoneskar1.png">
+
+  <style>
+    body { font-family: 'Poppins', sans-serif; opacity:0; transition:opacity .5s ease-in; }
+    body.fade-in { opacity:1; }
+    .social-icon { transition: transform .3s ease, color .3s ease; }
+    .social-icon:hover { transform: scale(1.2); }
+  </style>
+</head>
+<body class="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-6">
+
+  <header class="mb-6 text-center">
+    <h1 class="text-3xl font-bold text-gray-800">Kontak Admin</h1>
+    <p class="text-gray-600">Hubungi kami melalui media berikut</p>
+  </header>
+
+  <main class="bg-white shadow rounded-xl p-8 max-w-md w-full text-center">
+    <div class="flex justify-center space-x-6 text-4xl text-gray-700">
+      <a href="https://wa.me/6283837962770" target="_blank" class="social-icon hover:text-green-500">
+        <i class="fab fa-whatsapp"></i>
+      </a>
+      <a href="https://www.instagram.com/mr.zeexz" target="_blank" class="social-icon hover:text-pink-500">
+        <i class="fab fa-instagram"></i>
+      </a>
+      <a href="https://facebook.com/admin" target="_blank" class="social-icon hover:text-blue-600">
+        <i class="fab fa-facebook"></i>
+      </a>
+      <a href="https://twitter.com/admin" target="_blank" class="social-icon hover:text-blue-400">
+        <i class="fab fa-twitter"></i>
+      </a>
+    </div>
+
+    <div class="mt-8">
+      <a href="index.html" class="inline-block bg-[#12332c] hover:bg-[#145c43] text-white px-5 py-2 rounded shadow transition">
+        Kembali ke Menu Utama
+      </a>
+    </div>
+  </main>
+
+  <footer class="mt-8 text-gray-500 text-sm">
+    © 2025 - made by Zaky
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/js/all.min.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded",()=>{
+      document.body.classList.add("fade-in");
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("service-worker.js");
+    });
+  </script>
+</body>
+</html>
